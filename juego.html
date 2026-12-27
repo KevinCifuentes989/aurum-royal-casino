@@ -1,0 +1,640 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Minado VIP - Mi Plataforma</title>
+<script src="casino.js"></script>
+<style>
+  :root {
+    --bg-base: #070607;
+    --panel-bg: rgba(14, 12, 10, 0.9);
+    --panel-elev: rgba(24, 19, 13, 0.96);
+    --border-gold: rgba(212, 168, 55, 0.25);
+    --border-gold-bright: rgba(255, 214, 92, 0.78);
+    --gold: #e2b33c;
+    --gold-bright: #ffd966;
+    --gold-grad: linear-gradient(135deg, #8e5f0a 0%, #e5b73b 52%, #a67210 100%);
+    --emerald: #16a34a;
+    --emerald-grad: linear-gradient(135deg, #14532d 0%, #1d7a46 55%, #166534 100%);
+    --danger: #ef4444;
+    --text-main: #f6f2e8;
+    --text-muted: #a69c84;
+  }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; font-family: 'Segoe UI', Roboto, Helvetica, Arial, sans-serif; }
+
+  body {
+    min-height: 100vh;
+    background: var(--bg-base);
+    color: var(--text-main);
+    padding: 20px 24px 40px;
+    overflow-x: hidden;
+    position: relative;
+    animation: fadeIn 0.55s ease-out;
+  }
+  @keyframes fadeIn { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: translateY(0); } }
+
+  /* FONDO VIP */
+  .fondo-vip {
+    position: fixed; inset: 0; z-index: -3; pointer-events: none;
+    background:
+      radial-gradient(ellipse 85% 42% at 50% -4%, rgba(132, 16, 36, 0.44) 0%, rgba(10, 6, 8, 0) 72%),
+      radial-gradient(ellipse 72% 40% at 62% 108%, rgba(166, 115, 18, 0.25) 0%, rgba(7, 6, 7, 0) 72%),
+      linear-gradient(180deg, #0b0709 0%, #070607 58%, #090705 100%);
+  }
+  .halo { position: absolute; border-radius: 50%; filter: blur(110px); }
+  .halo-top {
+    width: 640px; height: 280px; background: rgba(153, 18, 42, 0.26);
+    top: -110px; left: 50%; transform: translateX(-50%);
+    animation: haloPulse 9s ease-in-out infinite alternate;
+  }
+  .halo-bottom {
+    width: 520px; height: 300px; background: rgba(212, 168, 55, 0.16);
+    bottom: -110px; right: 6%;
+    animation: haloPulse 12s ease-in-out infinite alternate-reverse;
+  }
+  @keyframes haloPulse {
+    0% { opacity: 0.65; transform: translateX(-50%) scale(0.96); }
+    100% { opacity: 1; transform: translateX(-50%) scale(1.08); }
+  }
+
+  /* ESQUINAS HUD */
+  .hud-card {
+    position: relative;
+    background: var(--panel-bg);
+    border: 1px solid var(--border-gold);
+    border-radius: 16px;
+    backdrop-filter: blur(12px);
+    box-shadow: 0 14px 36px rgba(0, 0, 0, 0.55), inset 0 1px 0 rgba(255, 224, 130, 0.08);
+  }
+  .hud-card::before, .hud-card::after {
+    content: ''; position: absolute; width: 14px; height: 14px;
+    border-color: rgba(226, 179, 60, 0.58); pointer-events: none;
+  }
+  .hud-card::before { top: -1px; left: -1px; border-top: 2px solid; border-left: 2px solid; border-top-left-radius: 16px; }
+  .hud-card::after { bottom: -1px; right: -1px; border-bottom: 2px solid; border-right: 2px solid; border-bottom-right-radius: 16px; }
+
+  /* TOPBAR */
+  .topbar {
+    max-width: 1120px; margin: 0 auto 14px;
+    display: flex; justify-content: space-between; align-items: center; gap: 16px; flex-wrap: wrap;
+  }
+  .btn-volver {
+    display: inline-flex; align-items: center; gap: 8px; text-decoration: none;
+    color: var(--text-main); font-size: 13px; font-weight: 600; padding: 9px 16px;
+    border-radius: 999px; background: rgba(18, 15, 13, 0.85); border: 1px solid var(--border-gold);
+    transition: all 0.2s ease;
+  }
+  .btn-volver:hover { border-color: var(--border-gold-bright); color: var(--gold-bright); transform: translateX(-2px); }
+
+  .xp-widget { display: flex; align-items: center; gap: 12px; }
+  .xp-level {
+    font-family: Georgia, 'Times New Roman', serif; font-size: 15px; letter-spacing: 2px;
+    font-weight: 700; color: var(--gold-bright); text-transform: uppercase;
+  }
+  .xp-bar { width: 128px; height: 6px; border-radius: 999px; background: rgba(255,255,255,0.1); overflow: hidden; }
+  .xp-fill { height: 100%; width: 0%; background: linear-gradient(90deg, #a16f10, var(--gold-bright)); transition: width 0.45s ease; }
+  .xp-text { font-size: 12px; color: var(--text-muted); font-family: monospace; }
+
+  /* HEADER */
+  .page-header { max-width: 1120px; margin: 0 auto 24px; text-align: center; }
+  .title-wrap { display: inline-flex; align-items: center; gap: 16px; }
+  .title-wrap::before, .title-wrap::after {
+    content: ''; width: 58px; height: 1px; background: linear-gradient(90deg, transparent, rgba(226,179,60,0.55));
+  }
+  .title-wrap::after { background: linear-gradient(270deg, transparent, rgba(226,179,60,0.55)); }
+  h1 {
+    font-family: Georgia, 'Times New Roman', serif; font-size: 38px; letter-spacing: 7px; text-transform: uppercase;
+    background: linear-gradient(180deg, #fff0b3 0%, #dfb037 58%, #8f5f0b 100%);
+    -webkit-background-clip: text; -webkit-text-fill-color: transparent;
+  }
+  .subtitulo { color: var(--text-muted); font-size: 14px; margin-top: 6px; }
+
+  /* LAYOUT */
+  .main-grid {
+    max-width: 1120px; margin: 0 auto;
+    display: grid; grid-template-columns: 1.15fr 0.85fr; gap: 20px; align-items: start;
+  }
+  @media (max-width: 940px) { .main-grid { grid-template-columns: 1fr; } }
+
+  /* IZQUIERDA */
+  .left-panel { padding: 24px; display: flex; flex-direction: column; gap: 18px; }
+  .metrics-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 12px; }
+  @media (max-width: 640px) { .metrics-grid { grid-template-columns: repeat(2, 1fr); } }
+
+  .metric-box {
+    background: rgba(11, 9, 8, 0.85);
+    border: 1px solid rgba(226, 179, 60, 0.24);
+    border-radius: 12px; padding: 16px 12px; text-align: center;
+    display: flex; flex-direction: column; justify-content: center; gap: 8px; min-height: 112px;
+  }
+  .metric-box span { font-size: 10px; letter-spacing: 1.4px; color: var(--text-muted); font-weight: 700; text-transform: uppercase; }
+  .metric-box strong { font-size: 20px; font-weight: 900; font-family: monospace; color: var(--gold-bright); }
+  .metric-box.gain strong { color: #22c55e; }
+  .metric-box.gems strong { color: #fff; }
+  .metric-box.risk strong { color: #f87171; }
+
+  .gem-progress {
+    width: 100%; height: 14px; border-radius: 999px;
+    background: rgba(255,255,255,0.06); border: 1px solid rgba(226,179,60,0.2); overflow: hidden;
+  }
+  .gem-progress-fill {
+    height: 100%; width: 0%;
+    background: linear-gradient(90deg, #15803d, #22c55e, var(--gold-bright));
+    transition: width 0.35s ease;
+  }
+
+  .label-caps {
+    font-size: 11px; letter-spacing: 1.5px; color: var(--text-muted);
+    font-weight: 700; text-transform: uppercase; margin-bottom: 8px; display: block;
+  }
+
+  .ladder-row {
+    display: grid; grid-template-columns: repeat(6, 1fr); gap: 8px;
+  }
+  @media (max-width: 640px) { .ladder-row { grid-template-columns: repeat(3, 1fr); } }
+  .ladder-step {
+    background: rgba(12, 10, 9, 0.85); border: 1px solid rgba(226,179,60,0.22);
+    border-radius: 10px; padding: 10px 6px; text-align: center;
+  }
+  .ladder-step.next { border-color: var(--gold-bright); box-shadow: 0 0 14px rgba(226,179,60,0.22); }
+  .ladder-step.done { border-color: rgba(34,197,94,0.65); background: rgba(16,46,33,0.45); }
+  .ladder-step span { font-size: 9px; letter-spacing: 1px; color: var(--text-muted); text-transform: uppercase; display: block; }
+  .ladder-step strong { font-size: 14px; font-family: monospace; color: var(--text-main); margin-top: 3px; display: block; }
+
+  .status-banner {
+    width: 100%; padding: 15px 18px; border-radius: 12px;
+    background: rgba(16, 13, 10, 0.9); border: 1px solid rgba(226,179,60,0.26);
+    text-align: center; font-size: 15px; font-weight: 600; color: var(--text-main);
+  }
+  .status-banner.win { border-color: rgba(34,197,94,0.65); color: #86efac; background: rgba(16,46,33,0.6); }
+  .status-banner.lose { border-color: rgba(239,68,68,0.65); color: #fca5a5; background: rgba(69,10,10,0.55); }
+
+  /* TABLERO (SE OCULTA HASTA INICIAR RONDA) */
+  .board-wrap {
+    display: none;
+    flex-direction: column;
+    align-items: center;
+    gap: 12px;
+    animation: boardReveal 0.35s cubic-bezier(0.22, 1, 0.36, 1);
+  }
+  .board-wrap.visible { display: flex; }
+  @keyframes boardReveal {
+    from { opacity: 0; transform: scale(0.96) translateY(8px); }
+    to { opacity: 1; transform: scale(1) translateY(0); }
+  }
+
+  .tablero {
+    display: grid; grid-template-columns: repeat(5, minmax(56px, 78px));
+    gap: 10px; background: rgba(9, 8, 7, 0.85);
+    padding: 16px; border-radius: 16px; border: 1px solid rgba(226,179,60,0.25);
+  }
+  .bloque {
+    aspect-ratio: 1 / 1;
+    border-radius: 12px;
+    border: 1px solid rgba(226,179,60,0.28);
+    background: linear-gradient(145deg, #272017, #14100c);
+    display: flex; align-items: center; justify-content: center;
+    font-size: 26px; cursor: pointer; user-select: none;
+    box-shadow: inset 0 -4px 0 rgba(0,0,0,0.45), 0 4px 10px rgba(0,0,0,0.35);
+    transition: transform 0.16s ease, border-color 0.16s ease;
+  }
+  .bloque:hover:not(.revelado) {
+    transform: translateY(-3px) scale(1.04);
+    border-color: var(--gold-bright);
+    box-shadow: 0 0 18px rgba(226,179,60,0.25);
+  }
+  .bloque.revelado { cursor: default; animation: popTile 0.26s ease; }
+  .bloque.mineral {
+    background: linear-gradient(145deg, #14432a, #0b2417);
+    border-color: rgba(74,222,128,0.7);
+    box-shadow: 0 0 18px rgba(34,197,94,0.38);
+  }
+  .bloque.bomba {
+    background: linear-gradient(145deg, #7f1d1d, #2b0909);
+    border-color: rgba(248,113,113,0.85);
+    box-shadow: 0 0 24px rgba(239,68,68,0.55);
+    animation: shakeTile 0.4s ease;
+  }
+  .bloque.dimmed { opacity: 0.45; }
+  @keyframes popTile { 0%{transform:scale(0.5);} 70%{transform:scale(1.12);} 100%{transform:scale(1);} }
+  @keyframes shakeTile {
+    0%,100%{transform:translate(0,0);} 25%{transform:translate(-4px,2px);} 50%{transform:translate(4px,-2px);} 75%{transform:translate(-3px,-2px);}
+  }
+
+  /* DERECHA */
+  .right-panel { padding: 24px; display: flex; flex-direction: column; gap: 18px; }
+  .saldo-box {
+    background: rgba(9, 8, 7, 0.85); border: 1px solid rgba(226,179,60,0.24);
+    border-radius: 12px; padding: 16px 20px;
+    display: flex; justify-content: space-between; align-items: center;
+  }
+  .saldo-box span { font-size: 12px; letter-spacing: 1.5px; color: var(--text-muted); font-weight: 700; text-transform: uppercase; }
+  .saldo-box strong {
+    font-size: 28px; font-weight: 900; font-family: Georgia, 'Times New Roman', serif;
+    background: linear-gradient(180deg, #fff0b3, #d4a024);
+    -webkit-background-clip: text; -webkit-text-fill-color: transparent;
+  }
+
+  .bet-row { display: flex; gap: 10px; align-items: center; }
+  .bet-input {
+    flex: 1; padding: 13px 16px; border-radius: 12px;
+    border: 1px solid rgba(226,179,60,0.32); background: rgba(8,7,6,0.92);
+    color: #fff; font-size: 20px; font-weight: 800; font-family: monospace; outline: none;
+  }
+  .bet-input:focus { border-color: var(--gold-bright); }
+  .mod-btn {
+    width: 48px; height: 48px; border-radius: 50%;
+    border: 1px solid rgba(226,179,60,0.35); background: rgba(20,16,11,0.9);
+    color: var(--text-main); font-weight: 800; font-size: 14px; cursor: pointer;
+  }
+  .mod-btn:hover:not(:disabled) { border-color: var(--gold-bright); color: var(--gold-bright); }
+  .mod-btn:disabled { opacity: 0.35; cursor: not-allowed; }
+
+  .quick-row { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 10px; }
+  .quick-btn {
+    min-width: 52px; padding: 8px 14px; border-radius: 999px;
+    border: 1px solid rgba(226,179,60,0.28); background: rgba(12,10,9,0.85);
+    color: var(--text-main); font-size: 13px; font-weight: 700; cursor: pointer;
+  }
+  .quick-btn.active { background: var(--gold-grad); color: #161004; border-color: var(--gold-bright); }
+  .quick-btn:hover:not(:disabled) { border-color: var(--gold-bright); }
+  .quick-btn:disabled { opacity: 0.35; cursor: not-allowed; }
+
+  .bombs-row { display: grid; grid-template-columns: repeat(5, 1fr); gap: 8px; }
+  .bomb-btn {
+    padding: 13px 0; border-radius: 12px;
+    border: 1px solid rgba(226,179,60,0.28); background: rgba(12,10,9,0.85);
+    color: var(--text-main); font-size: 16px; font-weight: 800; cursor: pointer;
+    transition: all 0.16s ease;
+  }
+  .bomb-btn.active {
+    background: var(--gold-grad); color: #161004; border-color: var(--gold-bright);
+    box-shadow: 0 4px 18px rgba(226,179,60,0.35);
+  }
+  .bomb-btn:hover:not(:disabled) { transform: translateY(-1px); border-color: var(--gold-bright); }
+  .bomb-btn:disabled { opacity: 0.4; cursor: not-allowed; }
+  .bomb-hint { font-size: 12px; color: var(--text-muted); margin-top: 8px; }
+
+  .btn-iniciar {
+    width: 100%; padding: 17px; border-radius: 999px;
+    border: 1px solid rgba(255,224,130,0.55);
+    background: var(--gold-grad); color: #fff;
+    font-size: 17px; font-weight: 900; letter-spacing: 3px; text-transform: uppercase;
+    cursor: pointer; box-shadow: 0 8px 28px rgba(212,160,36,0.34);
+    transition: transform 0.16s ease, box-shadow 0.2s ease;
+  }
+  .btn-iniciar:hover:not(:disabled) { transform: translateY(-2px); box-shadow: 0 12px 34px rgba(255,217,102,0.5); }
+  .btn-iniciar:disabled { opacity: 0.35; cursor: not-allowed; }
+
+  .btn-retirar {
+    width: 100%; padding: 16px; border-radius: 999px;
+    border: 1px solid rgba(74,222,128,0.45);
+    background: var(--emerald-grad); color: #d1fae5;
+    font-size: 16px; font-weight: 800; cursor: pointer;
+    display: flex; align-items: center; justify-content: center; gap: 10px;
+    transition: transform 0.16s ease, box-shadow 0.2s ease;
+  }
+  .btn-retirar:hover:not(:disabled) { transform: translateY(-2px); box-shadow: 0 10px 26px rgba(22,163,74,0.4); }
+  .btn-retirar:disabled { opacity: 0.32; cursor: not-allowed; filter: grayscale(0.35); }
+</style>
+</head>
+<body>
+
+<div class="fondo-vip">
+  <div class="halo halo-top"></div>
+  <div class="halo halo-bottom"></div>
+</div>
+
+<div class="topbar">
+  <a href="casino.html" class="btn-volver">← Volver al casino</a>
+  <div class="xp-widget">
+    <span class="xp-level" id="nivel-top">NIVEL 1</span>
+    <div class="xp-bar"><div class="xp-fill" id="barra-xp"></div></div>
+    <span class="xp-text" id="xp-text">0/100 XP</span>
+  </div>
+</div>
+
+<header class="page-header">
+  <div class="title-wrap"><h1>⛏ Minado</h1></div>
+  <p class="subtitulo">Cada bloque seguro sube tu multiplicador. Retira antes de encontrar una bomba.</p>
+</header>
+
+<main class="main-grid">
+  <!-- IZQUIERDA -->
+  <section class="hud-card left-panel">
+    <div class="metrics-grid">
+      <div class="metric-box">
+        <span>Multiplicador</span>
+        <strong id="multiplicador">1.00×</strong>
+      </div>
+      <div class="metric-box gain">
+        <span>Ganancia actual</span>
+        <strong id="ganancia">$0</strong>
+      </div>
+      <div class="metric-box gems">
+        <span>Gemas</span>
+        <strong id="gemas-contador">0 / 22</strong>
+      </div>
+      <div class="metric-box risk">
+        <span>Riesgo siguiente</span>
+        <strong id="riesgo-siguiente">12%</strong>
+      </div>
+    </div>
+
+    <div class="gem-progress">
+      <div class="gem-progress-fill" id="barra-gemas"></div>
+    </div>
+
+    <div>
+      <span class="label-caps">Escalera de multiplicadores</span>
+      <div class="ladder-row" id="escalera"></div>
+    </div>
+
+    <div class="board-wrap" id="board-wrap">
+      <div class="tablero" id="tablero"></div>
+    </div>
+
+    <div class="status-banner" id="status-banner">Elige tu apuesta y pulsa Iniciar</div>
+  </section>
+
+  <!-- DERECHA -->
+  <section class="hud-card right-panel">
+    <div class="saldo-box">
+      <span>Tu saldo</span>
+      <strong id="saldo">$0</strong>
+    </div>
+
+    <div>
+      <span class="label-caps">Apuesta (COP)</span>
+      <div class="bet-row">
+        <input type="number" id="apuesta" class="bet-input" value="5000" min="100" step="1000" oninput="syncQuickActive()">
+        <button type="button" class="mod-btn" id="btn-half" onclick="modApuesta(0.5)">½</button>
+        <button type="button" class="mod-btn" id="btn-double" onclick="modApuesta(2)">2×</button>
+      </div>
+      <div class="quick-row">
+        <button type="button" class="quick-btn" data-val="5000" onclick="setApuesta(5000)">5 mil</button>
+        <button type="button" class="quick-btn active" data-val="10000" onclick="setApuesta(10000)">10 mil</button>
+        <button type="button" class="quick-btn" data-val="50000" onclick="setApuesta(50000)">50 mil</button>
+        <button type="button" class="quick-btn" data-val="100000" onclick="setApuesta(100000)">100 mil</button>
+        <button type="button" class="quick-btn" onclick="setApuestaTodo()">Todo</button>
+      </div>
+    </div>
+
+    <div>
+      <span class="label-caps">Bombas</span>
+      <div class="bombs-row" id="bombs-row">
+        <button type="button" class="bomb-btn" data-b="1" onclick="setBombas(1)">1</button>
+        <button type="button" class="bomb-btn active" data-b="3" onclick="setBombas(3)">3</button>
+        <button type="button" class="bomb-btn" data-b="5" onclick="setBombas(5)">5</button>
+        <button type="button" class="bomb-btn" data-b="8" onclick="setBombas(8)">8</button>
+        <button type="button" class="bomb-btn" data-b="12" onclick="setBombas(12)">12</button>
+      </div>
+      <p class="bomb-hint">Más bombas, más riesgo y multiplicadores más altos.</p>
+    </div>
+
+    <button type="button" class="btn-iniciar" id="btn-iniciar" onclick="iniciarRonda()">INICIAR</button>
+    <button type="button" class="btn-retirar" id="btn-retirar" onclick="retirar()" disabled>💰 Retirar</button>
+  </section>
+</main>
+
+<script>
+  requiereLogin();
+
+  const TOTAL_BLOQUES = 25;
+  const MINERALES = ['💎', '🟡', '⚙️', '🔷'];
+
+  let saldoGlobal = 0;
+  let jugando = false;
+  let apuestaActual = 0;
+  let bombas = 3;
+  let reveladas = 0;
+  let posicionesBomba = [];
+  let multiplicador = 1;
+
+  function calcularMultiplicador(reveladasSeguras, numBombas = bombas) {
+    let m = 1;
+    for (let i = 0; i < reveladasSeguras; i++) {
+      const restantes = TOTAL_BLOQUES - i;
+      m *= restantes / (restantes - numBombas);
+    }
+    return m * 0.97;
+  }
+
+  async function actualizarSaldoUI() {
+    saldoGlobal = await obtenerSaldoGlobal();
+    const nivel = getNivel();
+    const xp = xpParaSiguienteNivel();
+    document.getElementById('saldo').textContent = formatoCOP(saldoGlobal);
+    document.getElementById('nivel-top').textContent = 'NIVEL ' + nivel;
+    document.getElementById('xp-text').textContent = `${xp}/100 XP`;
+    document.getElementById('barra-xp').style.width = `${xp}%`;
+  }
+
+  function actualizarMetricas() {
+    const totalGemas = TOTAL_BLOQUES - bombas;
+    const restantes = TOTAL_BLOQUES - reveladas;
+    const riesgo = restantes > 0 ? Math.round((bombas / restantes) * 100) : 0;
+
+    document.getElementById('multiplicador').textContent = multiplicador.toFixed(2) + '×';
+    document.getElementById('ganancia').textContent = jugando
+      ? formatoCOP(Math.floor(apuestaActual * multiplicador))
+      : '$0';
+    document.getElementById('gemas-contador').textContent = `${reveladas} / ${totalGemas}`;
+    document.getElementById('riesgo-siguiente').textContent = riesgo + '%';
+    document.getElementById('barra-gemas').style.width = `${(reveladas / totalGemas) * 100}%`;
+
+    renderEscalera();
+  }
+
+  function renderEscalera() {
+    const wrap = document.getElementById('escalera');
+    const maxSteps = Math.min(6, TOTAL_BLOQUES - bombas);
+    const baseStep = Math.max(1, reveladas + 1);
+    let html = '';
+
+    for (let k = 0; k < maxSteps; k++) {
+      const stepNum = jugando ? baseStep + k : k + 1;
+      const mult = calcularMultiplicador(stepNum, bombas);
+      const isNext = jugando && k === 0;
+      const isDone = !jugando && k < reveladas;
+      const label = k === 0 ? 'SIGUIENTE' : `GEMA ${stepNum}`;
+      html += `
+        <div class="ladder-step ${isNext ? 'next' : ''} ${isDone ? 'done' : ''}">
+          <span>${label}</span>
+          <strong>×${mult.toFixed(2)}</strong>
+        </div>`;
+    }
+    wrap.innerHTML = html;
+  }
+
+  function setBombas(n) {
+    if (jugando) return;
+    bombas = n;
+    document.querySelectorAll('.bomb-btn').forEach(b => b.classList.toggle('active', Number(b.dataset.b) === n));
+    actualizarMetricas();
+  }
+
+  function setApuesta(val) {
+    if (jugando) return;
+    document.getElementById('apuesta').value = Math.max(100, val);
+    syncQuickActive();
+  }
+
+  function modApuesta(factor) {
+    if (jugando) return;
+    const actual = Number(document.getElementById('apuesta').value) || 1000;
+    setApuesta(Math.round(actual * factor));
+  }
+
+  function setApuestaTodo() {
+    if (jugando) return;
+    setApuesta(Math.max(100, Math.floor(saldoGlobal)));
+  }
+
+  function syncQuickActive() {
+    const val = Number(document.getElementById('apuesta').value);
+    document.querySelectorAll('.quick-btn[data-val]').forEach(btn => {
+      btn.classList.toggle('active', Number(btn.dataset.val) === val);
+    });
+  }
+
+  function setControlesBloqueados(bloqueados) {
+    document.getElementById('apuesta').disabled = bloqueados;
+    document.getElementById('btn-half').disabled = bloqueados;
+    document.getElementById('btn-double').disabled = bloqueados;
+    document.querySelectorAll('.quick-btn').forEach(b => b.disabled = bloqueados);
+    document.querySelectorAll('.bomb-btn').forEach(b => b.disabled = bloqueados);
+    document.getElementById('btn-iniciar').disabled = bloqueados;
+  }
+
+  function setStatus(txt, state = '') {
+    const el = document.getElementById('status-banner');
+    el.textContent = txt;
+    el.className = 'status-banner ' + state;
+  }
+
+  function crearTablero() {
+    const tablero = document.getElementById('tablero');
+    tablero.innerHTML = '';
+    for (let i = 0; i < TOTAL_BLOQUES; i++) {
+      const b = document.createElement('div');
+      b.className = 'bloque';
+      b.dataset.index = i;
+      b.onclick = () => revelar(i, b);
+      tablero.appendChild(b);
+    }
+  }
+
+  async function iniciarRonda() {
+    if (jugando) return;
+    await actualizarSaldoUI();
+    apuestaActual = Number(document.getElementById('apuesta').value);
+
+    if (!apuestaActual || apuestaActual <= 0) {
+      setStatus('Pon una apuesta válida.', 'lose');
+      return;
+    }
+    if (apuestaActual > saldoGlobal) {
+      setStatus('No tienes suficiente saldo en tu cuenta.', 'lose');
+      return;
+    }
+
+    sonido('click');
+
+    jugando = true;
+    reveladas = 0;
+    multiplicador = 1;
+
+    posicionesBomba = [];
+    while (posicionesBomba.length < bombas) {
+      const pos = Math.floor(Math.random() * TOTAL_BLOQUES);
+      if (!posicionesBomba.includes(pos)) posicionesBomba.push(pos);
+    }
+
+    crearTablero();
+    document.getElementById('board-wrap').classList.add('visible');
+    setControlesBloqueados(true);
+    document.getElementById('btn-retirar').disabled = true;
+    setStatus('Ronda activa: revela gemas o retira cuando quieras.');
+    actualizarMetricas();
+  }
+
+  function revelar(i, el) {
+    if (!jugando || el.classList.contains('revelado')) return;
+    el.classList.add('revelado');
+
+    if (posicionesBomba.includes(i)) {
+      sonido('bomba');
+      el.classList.add('bomba');
+      el.textContent = '💣';
+      terminarRonda(false);
+    } else {
+      sonido('mineral');
+      el.classList.add('mineral');
+      el.textContent = MINERALES[Math.floor(Math.random() * MINERALES.length)];
+      reveladas++;
+      multiplicador = calcularMultiplicador(reveladas);
+      document.getElementById('btn-retirar').disabled = false;
+      actualizarMetricas();
+
+      if (reveladas === TOTAL_BLOQUES - bombas) {
+        terminarRonda(true, true);
+      }
+    }
+  }
+
+  function retirar() {
+    if (!jugando || reveladas === 0) return;
+    terminarRonda(true);
+  }
+
+  async function terminarRonda(gano, completo = false) {
+    jugando = false;
+    document.getElementById('btn-retirar').disabled = true;
+    setControlesBloqueados(false);
+
+    document.querySelectorAll('.bloque').forEach(b => {
+      if (!b.classList.contains('revelado')) {
+        b.classList.add('revelado', 'dimmed');
+        const idx = Number(b.dataset.index);
+        if (posicionesBomba.includes(idx)) {
+          b.textContent = '💣';
+          b.classList.add('bomba');
+        } else {
+          b.textContent = '💎';
+        }
+      }
+    });
+
+    if (gano) {
+      const totalRetiro = Math.floor(apuestaActual * multiplicador);
+      const gananciaNeta = totalRetiro - apuestaActual;
+      const xpGanado = Math.max(5, Math.floor(totalRetiro / 5000));
+      const antesNivel = getNivel();
+
+      await guardarJugada('Minado', apuestaActual, completo ? 'Tablero limpio' : 'Ganó', gananciaNeta, xpGanado);
+      sonido('ganar');
+      await actualizarSaldoUI();
+      setStatus(
+        completo
+          ? `¡Tablero limpio! Retiraste ${formatoCOP(totalRetiro)} 🎉`
+          : `Retiraste ${formatoCOP(totalRetiro)} 💰`,
+        'win'
+      );
+      if (getNivel() > antesNivel) {
+        setTimeout(() => { sonido('nivel'); setStatus(`⭐ ¡Subiste a Nivel ${getNivel()}!`, 'win'); }, 750);
+      }
+    } else {
+      await guardarJugada('Minado', apuestaActual, 'Perdió', -apuestaActual, 3);
+      await actualizarSaldoUI();
+      setStatus(`¡Boom! Perdiste ${formatoCOP(apuestaActual)} 💥`, 'lose');
+    }
+    actualizarMetricas();
+  }
+
+  actualizarSaldoUI().then(actualizarMetricas);
+</script>
+</body>
+</html>

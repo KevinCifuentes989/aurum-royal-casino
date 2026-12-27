@@ -1,0 +1,439 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Historial VIP - Aurum Royal</title>
+<script src="casino.js"></script>
+<style>
+  :root {
+    --bg-base: #070607;
+    --panel-bg: rgba(14, 12, 10, 0.92);
+    --panel-elev: rgba(22, 18, 13, 0.96);
+    --border-gold: rgba(212, 168, 55, 0.25);
+    --border-gold-bright: rgba(255, 214, 92, 0.78);
+    --gold: #e2b33c;
+    --gold-bright: #ffd966;
+    --gold-grad: linear-gradient(135deg, #9d6c10 0%, #e5b73b 52%, #b88318 100%);
+    --emerald: #22c55e;
+    --rose: #fb7185;
+    --crimson-grad: linear-gradient(135deg, #e11d48 0%, #881337 100%);
+    --text-main: #f6f2e8;
+    --text-muted: #a69c84;
+  }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; font-family: 'Segoe UI', Roboto, Helvetica, Arial, sans-serif; }
+
+  body {
+    min-height: 100vh;
+    background: var(--bg-base);
+    color: var(--text-main);
+    padding: 24px 20px 56px;
+    overflow-x: hidden;
+    position: relative;
+    animation: fadeIn 0.55s ease-out;
+  }
+  @keyframes fadeIn { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: translateY(0); } }
+
+  /* FONDO AURUM ROYAL */
+  .fondo-vip {
+    position: fixed;
+    inset: 0;
+    z-index: -3;
+    pointer-events: none;
+    background:
+      radial-gradient(ellipse 85% 42% at 50% -4%, rgba(132, 16, 36, 0.46) 0%, rgba(10, 6, 8, 0) 72%),
+      radial-gradient(ellipse 72% 40% at 62% 108%, rgba(166, 115, 18, 0.25) 0%, rgba(7, 6, 7, 0) 72%),
+      linear-gradient(180deg, #0b0709 0%, #070607 58%, #090705 100%);
+  }
+  .halo { position: absolute; border-radius: 50%; filter: blur(110px); }
+  .halo-top {
+    width: 680px; height: 300px;
+    background: rgba(153, 18, 42, 0.28);
+    top: -120px; left: 50%; transform: translateX(-50%);
+    animation: haloPulse 9s ease-in-out infinite alternate;
+  }
+  .halo-bottom {
+    width: 560px; height: 320px;
+    background: rgba(212, 168, 55, 0.16);
+    bottom: -120px; right: 6%;
+    animation: haloPulse 12s ease-in-out infinite alternate-reverse;
+  }
+  @keyframes haloPulse {
+    0% { opacity: 0.65; transform: translateX(-50%) scale(0.96); }
+    100% { opacity: 1; transform: translateX(-50%) scale(1.08); }
+  }
+
+  /* ESQUINAS HUD */
+  .hud-card {
+    position: relative;
+    background: var(--panel-bg);
+    border: 1px solid var(--border-gold);
+    border-radius: 16px;
+    backdrop-filter: blur(12px);
+    box-shadow: 0 14px 36px rgba(0, 0, 0, 0.55), inset 0 1px 0 rgba(255, 224, 130, 0.08);
+  }
+  .hud-card::before, .hud-card::after {
+    content: '';
+    position: absolute;
+    width: 14px; height: 14px;
+    border-color: rgba(226, 179, 60, 0.58);
+    pointer-events: none;
+  }
+  .hud-card::before { top: -1px; left: -1px; border-top: 2px solid; border-left: 2px solid; border-top-left-radius: 16px; }
+  .hud-card::after { bottom: -1px; right: -1px; border-bottom: 2px solid; border-right: 2px solid; border-bottom-right-radius: 16px; }
+
+  .container { max-width: 1060px; margin: 0 auto; display: flex; flex-direction: column; gap: 18px; }
+
+  /* TOPBAR */
+  .topbar {
+    display: flex; justify-content: space-between; align-items: center; gap: 16px; flex-wrap: wrap;
+    padding: 4px 2px;
+  }
+  .brand-lockup { display: flex; align-items: center; gap: 14px; }
+  .brand-icon {
+    width: 52px; height: 52px; border-radius: 14px;
+    background: rgba(28, 21, 10, 0.9);
+    border: 1px solid rgba(226, 179, 60, 0.45);
+    display: flex; align-items: center; justify-content: center;
+    color: var(--gold-bright); font-size: 22px;
+    box-shadow: 0 0 24px rgba(226, 179, 60, 0.16);
+  }
+  .brand-kicker {
+    font-size: 10px; letter-spacing: 3px; text-transform: uppercase;
+    color: var(--gold); font-weight: 700; display: block;
+  }
+  h1 {
+    font-family: Georgia, 'Times New Roman', serif;
+    font-size: 32px; letter-spacing: 5px; text-transform: uppercase; line-height: 1.05;
+    background: linear-gradient(180deg, #fff0b3 0%, #dfb037 58%, #8f5f0b 100%);
+    -webkit-background-clip: text; -webkit-text-fill-color: transparent;
+  }
+  .btn-volver {
+    display: inline-flex; align-items: center; gap: 8px; text-decoration: none;
+    color: var(--text-main); font-size: 13px; font-weight: 600;
+    padding: 10px 18px; border-radius: 999px;
+    background: rgba(18, 15, 13, 0.9); border: 1px solid var(--border-gold);
+    transition: all 0.2s ease;
+  }
+  .btn-volver:hover { border-color: var(--border-gold-bright); color: var(--gold-bright); transform: translateX(-2px); }
+
+  /* TARJETAS RESUMEN */
+  .resumen {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 14px;
+  }
+  @media (max-width: 820px) { .resumen { grid-template-columns: repeat(2, 1fr); } }
+
+  .stat {
+    padding: 18px 20px;
+    animation: cardRise 0.45s ease backwards;
+  }
+  .stat:nth-child(2) { animation-delay: 0.06s; }
+  .stat:nth-child(3) { animation-delay: 0.12s; }
+  .stat:nth-child(4) { animation-delay: 0.18s; }
+  @keyframes cardRise { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: translateY(0); } }
+
+  .stat span {
+    display: block; font-size: 10px; letter-spacing: 1.8px;
+    text-transform: uppercase; color: var(--text-muted); font-weight: 700; margin-bottom: 8px;
+  }
+  .stat strong { font-size: 26px; font-weight: 900; font-family: monospace; color: #fff; }
+  .positivo { color: var(--emerald) !important; }
+  .negativo { color: var(--rose) !important; }
+  .dorado { color: var(--gold-bright) !important; }
+
+  /* TASA DE VICTORIAS */
+  .rate-card {
+    padding: 20px 24px;
+    display: grid;
+    grid-template-columns: auto 1fr auto;
+    align-items: center;
+    gap: 22px;
+  }
+  @media (max-width: 740px) { .rate-card { grid-template-columns: 1fr; text-align: center; justify-items: center; } }
+
+  .ring-wrap { position: relative; width: 78px; height: 78px; display: flex; align-items: center; justify-content: center; }
+  .ring-wrap svg { width: 78px; height: 78px; transform: rotate(-90deg); }
+  .ring-bg { fill: none; stroke: rgba(255,255,255,0.08); stroke-width: 6; }
+  .ring-fg {
+    fill: none; stroke: var(--gold-bright); stroke-width: 6; stroke-linecap: round;
+    stroke-dasharray: 201; stroke-dashoffset: 201;
+    transition: stroke-dashoffset 0.9s cubic-bezier(0.22, 1, 0.36, 1);
+  }
+  .ring-pct { position: absolute; font-size: 16px; font-weight: 900; font-family: monospace; color: var(--gold-bright); }
+
+  .rate-middle { width: 100%; }
+  .rate-title { font-size: 11px; letter-spacing: 2px; text-transform: uppercase; color: var(--text-muted); font-weight: 700; margin-bottom: 10px; }
+  .split-bar {
+    width: 100%; height: 9px; border-radius: 999px;
+    background: rgba(255,255,255,0.07); overflow: hidden; display: flex;
+  }
+  .bar-win { width: 0%; background: linear-gradient(90deg, #16a34a, #34d399); transition: width 0.8s ease; }
+  .bar-lose { width: 0%; background: linear-gradient(90deg, #e11d48, #fb7185); transition: width 0.8s ease; }
+  .rate-sub { margin-top: 9px; font-size: 13px; color: var(--text-muted); }
+
+  .extremes { display: flex; gap: 22px; align-items: center; }
+  .ext-item span { display: block; font-size: 10px; letter-spacing: 1.5px; text-transform: uppercase; color: var(--text-muted); font-weight: 700; margin-bottom: 4px; }
+  .ext-item strong { font-size: 18px; font-family: monospace; font-weight: 900; }
+
+  /* CONTENEDOR DE FILTROS Y LISTA */
+  .feed-card { padding: 20px 22px; }
+  .filters-row {
+    display: flex; align-items: center; gap: 10px; flex-wrap: wrap;
+    padding-bottom: 18px; border-bottom: 1px solid rgba(226, 179, 60, 0.14);
+  }
+  .filter-divider { width: 1px; height: 24px; background: rgba(226, 179, 60, 0.22); margin: 0 4px; }
+  .chip-btn {
+    padding: 8px 16px; border-radius: 999px;
+    border: 1px solid rgba(226, 179, 60, 0.22);
+    background: rgba(14, 12, 10, 0.85); color: var(--text-muted);
+    font-size: 13px; font-weight: 700; cursor: pointer; transition: all 0.18s ease;
+  }
+  .chip-btn:hover { border-color: var(--border-gold-bright); color: var(--text-main); }
+  .chip-btn.active {
+    background: var(--gold-grad); color: #161004;
+    border-color: var(--gold-bright); box-shadow: 0 4px 16px rgba(226,179,60,0.3);
+  }
+
+  /* FILAS */
+  .lista { display: flex; flex-direction: column; }
+  .fila {
+    position: relative;
+    display: flex; justify-content: space-between; align-items: center;
+    padding: 16px 18px 16px 24px;
+    border-bottom: 1px solid rgba(255,255,255,0.06);
+    gap: 14px; flex-wrap: wrap;
+    transition: background 0.2s ease, transform 0.2s ease;
+    animation: rowSlide 0.35s ease backwards;
+  }
+  .fila:hover { background: rgba(255,255,255,0.025); transform: translateX(3px); }
+  .fila:last-child { border-bottom: none; }
+  .fila::before {
+    content: ''; position: absolute; left: 0; top: 10px; bottom: 10px;
+    width: 3px; border-radius: 999px;
+  }
+  .fila.win::before { background: var(--emerald); box-shadow: 0 0 10px rgba(34,197,94,0.55); }
+  .fila.lose::before { background: var(--rose); box-shadow: 0 0 10px rgba(251,113,133,0.55); }
+  .fila.neutral::before { background: var(--gold); }
+  @keyframes rowSlide { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: translateY(0); } }
+
+  .fila-izq { display: flex; align-items: center; gap: 14px; }
+  .row-icon {
+    width: 44px; height: 44px; border-radius: 12px;
+    background: rgba(26, 20, 11, 0.9); border: 1px solid rgba(226,179,60,0.22);
+    display: flex; align-items: center; justify-content: center; font-size: 19px; color: var(--gold-bright);
+  }
+  .fila-meta .juego { font-weight: 800; font-size: 15px; letter-spacing: 1px; text-transform: uppercase; display: block; }
+  .fila-meta .fecha { font-size: 12px; color: var(--text-muted); font-family: monospace; }
+
+  .fila-der { display: flex; align-items: center; gap: 14px; text-align: right; }
+  .fila-der .resultado { font-size: 13px; color: var(--text-muted); }
+  .badge-estado {
+    padding: 4px 10px; border-radius: 999px; font-size: 10px; font-weight: 800;
+    letter-spacing: 1.2px; text-transform: uppercase;
+  }
+  .badge-estado.win { background: rgba(34,197,94,0.16); color: var(--emerald); border: 1px solid rgba(34,197,94,0.35); }
+  .badge-estado.lose { background: rgba(244,63,94,0.16); color: var(--rose); border: 1px solid rgba(244,63,94,0.35); }
+  .badge-estado.neutral { background: rgba(226,179,60,0.16); color: var(--gold-bright); border: 1px solid rgba(226,179,60,0.35); }
+
+  .fila-der .monto { font-size: 17px; font-weight: 900; font-family: monospace; min-width: 90px; }
+  .vacio { padding: 54px 20px; text-align: center; color: var(--text-muted); font-size: 15px; }
+</style>
+</head>
+<body>
+
+<div class="fondo-vip">
+  <div class="halo halo-top"></div>
+  <div class="halo halo-bottom"></div>
+</div>
+
+<div class="container">
+  <div class="topbar">
+    <div class="brand-lockup">
+      <div class="brand-icon">🕒</div>
+      <div>
+        <span class="brand-kicker">Aurum Royal</span>
+        <h1>Historial</h1>
+      </div>
+    </div>
+    <a href="casino.html" class="btn-volver">← Volver al casino</a>
+  </div>
+
+  <section class="resumen">
+    <div class="hud-card stat">
+      <span>Jugadas totales</span>
+      <strong id="total-jugadas">0</strong>
+    </div>
+    <div class="hud-card stat">
+      <span>Ganadas</span>
+      <strong id="total-ganadas" class="positivo">0</strong>
+    </div>
+    <div class="hud-card stat">
+      <span>Perdidas</span>
+      <strong id="total-perdidas" class="negativo">0</strong>
+    </div>
+    <div class="hud-card stat">
+      <span>Balance neto</span>
+      <strong id="balance-neto" class="dorado">$0</strong>
+    </div>
+  </section>
+
+  <section class="hud-card rate-card">
+    <div class="ring-wrap">
+      <svg viewBox="0 0 78 78">
+        <circle class="ring-bg" cx="39" cy="39" r="32"></circle>
+        <circle class="ring-fg" id="ring-fg" cx="39" cy="39" r="32"></circle>
+      </svg>
+      <div class="ring-pct" id="win-rate">0%</div>
+    </div>
+
+    <div class="rate-middle">
+      <div class="rate-title">Tasa de victorias</div>
+      <div class="split-bar">
+        <div class="bar-win" id="bar-win"></div>
+        <div class="bar-lose" id="bar-lose"></div>
+      </div>
+      <div class="rate-sub" id="rate-sub">0 ganadas contra 0 perdidas en tus últimas jugadas.</div>
+    </div>
+
+    <div class="extremes">
+      <div class="ext-item">
+        <span>Mejor jugada</span>
+        <strong id="mejor-jugada" class="positivo">$0</strong>
+      </div>
+      <div class="ext-item">
+        <span>Peor jugada</span>
+        <strong id="peor-jugada" class="negativo">$0</strong>
+      </div>
+    </div>
+  </section>
+
+  <section class="hud-card feed-card">
+    <div class="filters-row">
+      <button type="button" class="chip-btn active" data-estado="todas" onclick="setFiltroEstado('todas')">Todas</button>
+      <button type="button" class="chip-btn" data-estado="ganadas" onclick="setFiltroEstado('ganadas')">Ganadas</button>
+      <button type="button" class="chip-btn" data-estado="perdidas" onclick="setFiltroEstado('perdidas')">Perdidas</button>
+
+      <div class="filter-divider"></div>
+
+      <button type="button" class="chip-btn active" data-juego="todos" onclick="setFiltroJuego('todos')">Todos los juegos</button>
+      <button type="button" class="chip-btn" data-juego="Minado" onclick="setFiltroJuego('Minado')">Minado</button>
+      <button type="button" class="chip-btn" data-juego="Ruleta" onclick="setFiltroJuego('Ruleta')">Ruleta</button>
+      <button type="button" class="chip-btn" data-juego="Trading" onclick="setFiltroJuego('Trading')">Trading</button>
+    </div>
+
+    <div class="lista" id="lista"></div>
+  </section>
+</div>
+
+<script>
+  requiereLogin();
+
+  const historial = getHistorial();
+  let filtroEstado = 'todas';
+  let filtroJuego = 'todos';
+
+  function calcularResumen() {
+    const total = historial.length;
+    const ganadas = historial.filter(h => Number(h.ganancia) > 0).length;
+    const perdidas = historial.filter(h => Number(h.ganancia) < 0).length;
+    const balance = historial.reduce((acc, h) => acc + (Number(h.ganancia) || 0), 0);
+
+    document.getElementById('total-jugadas').textContent = total;
+    document.getElementById('total-ganadas').textContent = ganadas;
+    document.getElementById('total-perdidas').textContent = perdidas;
+
+    const balEl = document.getElementById('balance-neto');
+    balEl.textContent = (balance >= 0 ? '+' : '-') + formatoCOP(Math.abs(balance));
+    balEl.className = balance > 0 ? 'positivo' : (balance < 0 ? 'negativo' : 'dorado');
+
+    const decididas = ganadas + perdidas;
+    const pct = decididas > 0 ? Math.round((ganadas / decididas) * 100) : 0;
+    document.getElementById('win-rate').textContent = pct + '%';
+
+    const circ = 2 * Math.PI * 32;
+    requestAnimationFrame(() => {
+      document.getElementById('ring-fg').style.strokeDashoffset = circ - (circ * pct) / 100;
+      document.getElementById('bar-win').style.width = (decididas > 0 ? (ganadas / decididas) * 100 : 0) + '%';
+      document.getElementById('bar-lose').style.width = (decididas > 0 ? (perdidas / decididas) * 100 : 0) + '%';
+    });
+
+    document.getElementById('rate-sub').textContent =
+      `${ganadas} ganadas contra ${perdidas} perdidas en tus últimas jugadas.`;
+
+    const ganancias = historial.map(h => Number(h.ganancia) || 0);
+    const mejor = ganancias.length ? Math.max(...ganancias, 0) : 0;
+    const peor = ganancias.length ? Math.min(...ganancias, 0) : 0;
+    document.getElementById('mejor-jugada').textContent = '+' + formatoCOP(mejor);
+    document.getElementById('peor-jugada').textContent = '-' + formatoCOP(Math.abs(peor));
+  }
+
+  function setFiltroEstado(estado) {
+    filtroEstado = estado;
+    document.querySelectorAll('[data-estado]').forEach(b => b.classList.toggle('active', b.dataset.estado === estado));
+    renderLista();
+  }
+
+  function setFiltroJuego(juego) {
+    filtroJuego = juego;
+    document.querySelectorAll('[data-juego]').forEach(b => b.classList.toggle('active', b.dataset.juego === juego));
+    renderLista();
+  }
+
+  function renderLista() {
+    const lista = document.getElementById('lista');
+    const filtrados = historial.filter(h => {
+      const g = Number(h.ganancia) || 0;
+      if (filtroEstado === 'ganadas' && g <= 0) return false;
+      if (filtroEstado === 'perdidas' && g >= 0) return false;
+      if (filtroJuego !== 'todos' && String(h.juego).toLowerCase() !== filtroJuego.toLowerCase()) return false;
+      return true;
+    });
+
+    if (!filtrados.length) {
+      lista.innerHTML = '<div class="vacio">No hay jugadas que coincidan con este filtro. 🎲</div>';
+      return;
+    }
+
+    const iconos = {
+      'Minado': '⛏️',
+      'Ruleta': '🎡',
+      'Trading': '📈',
+      'Depósito': '➕',
+      'Retiro': '➖',
+      'Trivia diaria': '🧠'
+    };
+
+    lista.innerHTML = filtrados.map((h, i) => {
+      const g = Number(h.ganancia) || 0;
+      const estado = g > 0 ? 'win' : (g < 0 ? 'lose' : 'neutral');
+      const etiqueta = g > 0 ? 'GANÓ' : (g < 0 ? 'PERDIÓ' : 'MOVIMIENTO');
+      const signo = g > 0 ? '+' : (g < 0 ? '-' : '');
+      const apuestaTxt = h.apuesta > 0 ? ` · apostó ${formatoCOP(h.apuesta)}` : '';
+
+      return `
+        <div class="fila ${estado}" style="animation-delay:${Math.min(i * 0.035, 0.35)}s">
+          <div class="fila-izq">
+            <div class="row-icon">${iconos[h.juego] || '🎰'}</div>
+            <div class="fila-meta">
+              <span class="juego">${h.juego}</span>
+              <span class="fecha">${h.fecha || ''}</span>
+            </div>
+          </div>
+          <div class="fila-der">
+            <div class="resultado">${h.resultado || ''}${apuestaTxt}</div>
+            <span class="badge-estado ${estado}">${etiqueta}</span>
+            <div class="monto ${estado === 'win' ? 'positivo' : (estado === 'lose' ? 'negativo' : 'dorado')}">${signo}${formatoCOP(Math.abs(g))}</div>
+          </div>
+        </div>
+      `;
+    }).join('');
+  }
+
+  calcularResumen();
+  renderLista();
+</script>
+</body>
+</html>

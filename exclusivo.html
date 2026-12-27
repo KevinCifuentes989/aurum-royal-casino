@@ -1,0 +1,55 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<title>Casino - ¡Apuesta y Gana!</title>
+<script src="casino.js"></script>
+<style>
+  :root{ --bg-dark:#0d0d1a; --panel:#161629; --accent:#6C63FF; --gold:#facc15; }
+  *{box-sizing:border-box;margin:0;padding:0;}
+  body{
+    min-height:100vh; font-family:'Segoe UI', Arial, sans-serif;
+    background: radial-gradient(circle at 20% 20%, #1b1b3a 0%, transparent 40%),
+                radial-gradient(circle at 80% 70%, #23234a 0%, transparent 40%), var(--bg-dark);
+    color:white; display:flex; flex-direction:column; align-items:center; padding:60px 20px;
+  }
+  h1{font-size:30px; margin-bottom:10px;}
+  p.sub{color:#999; margin-bottom:30px;}
+  .saldo{
+    background:var(--panel); padding:20px 40px; border-radius:14px;
+    text-align:center; margin-bottom:30px;
+  }
+  .saldo span{display:block; font-size:13px; color:#aaa;}
+  .saldo strong{font-size:28px; color:var(--gold);}
+  .opciones{display:flex; gap:20px; flex-wrap:wrap; justify-content:center;}
+  .opciones a{
+    background:var(--accent); color:white; text-decoration:none;
+    padding:16px 30px; border-radius:10px; font-weight:bold;
+  }
+  .opciones a:hover{background:#564fd1;}
+  a.salir{margin-top:30px; color:#888; text-decoration:none; font-size:14px;}
+</style>
+</head>
+<body>
+
+  <h1>Bienvenido de vuelta 👋</h1>
+  <p class="sub">Este es tu espacio exclusivo como usuario registrado.</p>
+
+  <div class="saldo">
+    <span>Tu saldo</span>
+    <strong id="saldo">0</strong>
+  </div>
+
+  <div class="opciones">
+    <a href="casino.html">🎰 Ir al Casino</a>
+    <a href="historial.html">📊 Ver historial</a>
+  </div>
+
+  <a href="index.html" class="salir">← Cerrar sesión</a>
+
+<script>
+  document.getElementById('saldo').textContent = getSaldo().toLocaleString();
+</script>
+
+</body>
+</html>
